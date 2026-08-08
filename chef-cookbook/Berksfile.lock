@@ -1,0 +1,5 @@
+DEPENDENCIES
+  docker (~> 11.0)
+
+GRAPH
+  docker (11.10.4)

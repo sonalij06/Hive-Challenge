@@ -1,0 +1,36 @@
+{
+  "name": "docker-challenge",
+  "description": "Spins up docker-challenge-fixed + metrics-scraper containers",
+  "long_description": "",
+  "maintainer": "Sonali",
+  "maintainer_email": "sonali@example.com",
+  "license": "MIT",
+  "platforms": {
+
+  },
+  "dependencies": {
+    "docker": "~> 11.0"
+  },
+  "providing": {
+
+  },
+  "recipes": {
+
+  },
+  "version": "1.0.0",
+  "source_url": "",
+  "issues_url": "",
+  "privacy": false,
+  "chef_versions": [
+    [
+      ">= 15.0"
+    ]
+  ],
+  "ohai_versions": [
+
+  ],
+  "gems": [
+
+  ],
+  "eager_load_libraries": true
+}

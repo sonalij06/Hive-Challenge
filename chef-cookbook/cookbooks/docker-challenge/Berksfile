@@ -1,0 +1,9 @@
+# Berksfile
+# ─────────────────────────────────────────────────────────────
+# Cookbook dependency manager for docker-challenge
+# ─────────────────────────────────────────────────────────────
+source 'https://supermarket.chef.io'
+
+metadata
+
+cookbook 'docker', '~> 11.0', supermarket: 'https://supermarket.chef.io'

@@ -1,0 +1,34 @@
+# ── Chef Artifacts & Caches ──────────────────────────────────────────
+.chef/
+local-mode-cache/
+chef-stacktrace.out
+chef_guid
+nodes/
+.bundle/
+vendor/bundle/
+
+# ── Python & Scraper Artifacts ───────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.env
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── OS & IDE Artifacts ───────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~

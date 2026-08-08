@@ -1,0 +1,10 @@
+# Berksfile
+# ─────────────────────────────────────────────────────────────
+# Manages cookbook dependencies.
+# Run: berks install            (to download dependencies)
+#      berks vendor cookbooks   (to vendor them into ./cookbooks)
+# ─────────────────────────────────────────────────────────────
+source 'https://supermarket.chef.io'
+
+cookbook 'docker', '~> 11.0', supermarket: 'https://supermarket.chef.io'
+

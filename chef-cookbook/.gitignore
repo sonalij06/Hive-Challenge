@@ -1,0 +1,15 @@
+# ── Chef Artifacts & Caches ──────────────────────────────────────────
+.chef/
+local-mode-cache/
+chef-stacktrace.out
+chef_guid
+nodes/
+.bundle/
+vendor/bundle/
+
+# ── OS & IDE Artifacts ───────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

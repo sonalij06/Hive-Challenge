@@ -1,0 +1,30 @@
+{
+  "run_list": [
+    "recipe[docker-challenge::default]"
+  ],
+  "docker_challenge": {
+    "CONTAINER 1 - Fixed Challenge": "=== HAProxy + 3 nginx ===",
+    "challenge_image": "sonalijain0605/docker-challenge-solved-sonali",
+    "challenge_tag": "latest",
+    "challenge_name": "docker-challenge-fixed",
+    "challenge_host_port": "80",
+    "challenge_restart": "unless-stopped",
+    "challenge_env": [],
+    "challenge_memory": "",
+    "CONTAINER 2 - Metrics Scraper": "=== Python Flask OS metrics ===",
+    "scraper_image": "metrics-scraper",
+    "scraper_tag": "latest",
+    "scraper_name": "metrics-scraper",
+    "scraper_host_port": "5000",
+    "scraper_restart": "unless-stopped",
+    "scraper_env": [
+      "FLASK_ENV=production",
+      "METRICS_INTERVAL=10"
+    ],
+    "scraper_memory": "256m",
+    "scraper_health_url": "http://localhost:5000/health",
+    "SHARED NETWORK": "=== Docker network ===",
+    "network_name": "challenge-net",
+    "network_driver": "bridge"
+  }
+}
