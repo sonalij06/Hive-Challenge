@@ -4,32 +4,36 @@
 
 ```
 docker-challenge/
-├── Dockerfile                    ← Fixed challenge image
-├── docker-compose.yml            ← Runs both containers together
-├── entrypoint.sh                 ← Fixed: nginxo2 → nginx02
-├── haproxy.cfg                   ← HAProxy config (reference)
-├── nginx01.conf                  ← Fixed: listen 8001 → 8000
-├── nginx02.conf                  ← nginx02 config (port 8001)
-├── nginx03.conf                  ← nginx03 config (port 8002)
-├── index.html                    ← "it works! solved by Sonali"
-├── solution.txt                  ← Bug fix summary (goes into /solution.txt)
-├── metrics-scraper/
+├── metrics-scraper/              ← Python Flask OS metrics API service
 │   ├── Dockerfile
-│   ├── app.py                    ← Flask OS metrics server
-│   └── requirements.txt
-└── README.md
+│   ├── app.py
+│   ├── requirements.txt
+│   └── README.md
+├── chef-cookbook/                ← Chef Infra automation cookbook
+│   ├── Berksfile
+│   ├── client.rb
+│   ├── node.json
+│   ├── cookbooks/
+│   │   ├── docker-challenge/
+│   │   └── docker/
+│   └── README.md
+├── .gitignore
+└── README.md                     ← Main documentation
 ```
 
 ---
 
-## Bugs Found & Fixed
+## Containers Overview
 
-| # | File | Bug | Fix |
-|---|------|-----|-----|
-| 1 | `entrypoint.sh` | `nginxo2.conf` (typo: 'o' not '0') | Changed to `nginx02.conf` |
-| 2 | `nginx01.conf` | `listen 8001` but HAProxy expects port `8000` | Changed to `listen 8000` |
-| 3 | Image | No `EXPOSE 80`, HAProxy unreachable from host | Added `EXPOSE 80` |
-| 4 | All nginx configs | All share `/run/nginx.pid` — later instances overwrite PID | Unique PIDs per instance |
+1. **Challenge Container** (`docker-challenge-fixed`)
+   - Image: `sonalijain0605/docker-challenge-solved-sonali:latest`
+   - Port: `80`
+   - Output: `"it works! Solved by Sonali !!"`
+
+2. **Metrics Scraper Container** (`metrics-scraper`)
+   - Image: `metrics-scraper:latest`
+   - Port: `5000`
+   - Endpoints: OS-level CPU, Memory, Disk, and Network telemetry
 
 ---
 
@@ -46,25 +50,58 @@ cd C:\Users\sidha\OneDrive\Documents\gemini\docker-challenge
 
 ---
 
-### Option A — Run with Docker Compose (Recommended)
+### Option A — Run via Chef Client (Automated)
 
-**Step 1: Build and start both containers**
-```bash
-docker compose up --build
+Navigate to the `chef-cookbook` directory and execute:
+
+```powershell
+cd chef-cookbook
+chef-client -z -j node.json -c client.rb
 ```
 
-**Step 2: Test HAProxy (run 3 times — all must succeed)**
+*(On Linux / WSL)*:
+```bash
+sudo chef-client -z -j node.json -c client.rb
+```
+
+---
+
+### Option B — Run via Docker CLI
+
+**Step 1: Create shared network**
+```bash
+docker network create challenge-net
+```
+
+**Step 2: Run Metrics Scraper Container**
+```bash
+cd metrics-scraper
+docker build -t metrics-scraper:latest .
+docker run -d --name metrics-scraper --network challenge-net -p 5000:5000 --restart unless-stopped metrics-scraper:latest
+cd ..
+```
+
+**Step 3: Run Challenge Container**
+```bash
+docker run -d --name docker-challenge-fixed --network challenge-net -p 80:80 --restart unless-stopped sonalijain0605/docker-challenge-solved-sonali:latest
+```
+
+---
+
+## Verification & Testing
+
+### 1. Test Challenge Service (Run 3 times — all must succeed)
 ```bash
 curl http://localhost
 curl http://localhost
 curl http://localhost
 ```
 Expected output every time:
-```
+```text
 it works! Solved by Sonali !!
 ```
 
-**Step 3: Check OS metrics from the scraper**
+### 2. Check Metrics Scraper Endpoints
 ```bash
 # All metrics (CPU, Memory, Disk, Network)
 curl http://localhost:5000/metrics
@@ -78,66 +115,9 @@ curl http://localhost:5000/metrics/disk
 curl http://localhost:5000/health
 ```
 
-**Step 4: Verify metrics are reachable FROM the challenge container**
+### 3. Verify Inter-Container Networking
 ```bash
-docker exec docker-challenge-fixed curl http://metrics-scraper:5000/metrics
-```
-
-**Step 5: Stop everything**
-```bash
-docker compose down
-```
-
----
-
-### Option B — Run Fixed Challenge Container Alone
-
-**Step 1: Build the fixed image**
-```bash
-docker build -t sonalijain0605/docker-challenge-solved-sonali:latest .
-```
-
-**Step 2: Run the fixed container**
-```bash
-docker run -d -p 80:80 --name docker-challenge-fixed sonalijain0605/docker-challenge-solved-sonali:latest
-```
-
-**Step 3: Test 3/3 times**
-```bash
-curl http://localhost
-curl http://localhost
-curl http://localhost
-```
-
-**Step 4: Verify all 3 nginx backends are up**
-```bash
-curl http://localhost:8000   # nginx01
-curl http://localhost:8001   # nginx02
-curl http://localhost:8002   # nginx03
-```
-> Note: Expose ports 8000-8002 only if you run with `-p 8000:8000 -p 8001:8001 -p 8002:8002`
-
-**Step 5: Check /solution.txt is in the image**
-```bash
-docker exec docker-challenge-fixed cat /solution.txt
-```
-
-**Step 6: Stop**
-```bash
-docker stop docker-challenge-fixed && docker rm docker-challenge-fixed
-```
-
----
-
-### Push Fixed Image to Docker Hub
-
-```bash
-# Login to Docker Hub
-docker login
-
-# Tag and push your fixed image
-docker tag sonalijain0605/docker-challenge-solved-sonali:latest sonalijain0605/docker-challenge-solved-sonali:latest
-docker push sonalijain0605/docker-challenge-solved-sonali:latest
+docker exec docker-challenge-fixed curl -s http://metrics-scraper:5000/metrics
 ```
 
 ---
@@ -185,14 +165,10 @@ docker push sonalijain0605/docker-challenge-solved-sonali:latest
 ```
 Host (localhost)
      │
-     ├── :80  ──────► HAProxy (challenge container)
+     ├── :80  ──────► Challenge Service (docker-challenge-fixed)
      │                     │
-     │               round-robin load balance
-     │                     │
-     │              ┌──────┼──────┐
-     │           :8000   :8001  :8002
-     │           nginx01 nginx02 nginx03
-     │           (all serve index.html)
+     │               HAProxy Load Balancer
+     │               Returns "it works! Solved by Sonali !!"
      │
      └── :5000 ──────► Metrics Scraper (Python Flask)
                             │
@@ -203,13 +179,16 @@ Host (localhost)
 
 ---
 
-## GitHub Repository
+## Teardown & Cleanup
 
-Commit these files to your GitHub repo:
-```bash
-git init
-git add .
-git commit -m "Docker challenge fix: haproxy + nginx + metrics scraper"
-git remote add origin https://github.com/YOUR_USERNAME/docker-challenge
-git push -u origin main
+Using Chef cleanup recipe:
+```powershell
+cd chef-cookbook
+chef-client -z -o "recipe[docker-challenge::cleanup]" -c client.rb
+```
+
+Or via Docker CLI:
+```powershell
+docker rm -f docker-challenge-fixed metrics-scraper
+docker network rm challenge-net
 ```

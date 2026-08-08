@@ -131,7 +131,7 @@ docker compose up --build
 ```
 
 Both containers will start:
-- `http://localhost`       → Fixed challenge (HAProxy + nginx)
+- `http://localhost`       → Fixed challenge (HAProxy Load Balancer)
 - `http://localhost:5000`  → Metrics scraper
 
 ---

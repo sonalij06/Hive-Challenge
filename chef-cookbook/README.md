@@ -1,7 +1,7 @@
 # Chef Cookbook — docker-challenge
 
 Automates spinning up **two Docker containers** using Chef:
-- **Container 1** → `docker-challenge-fixed` (HAProxy load balancing 3 Nginx backends, returning `"it works! Solved by Sonali !!"`)
+- **Container 1** → `docker-challenge-fixed` (HAProxy service returning `"it works! Solved by Sonali !!"`)
 - **Container 2** → `metrics-scraper` (Python Flask REST API serving OS-level CPU, Memory, Disk, and Network metrics)
 
 ---
@@ -233,7 +233,7 @@ Chef Client (Local Mode: chef-client -z)
       │       └── Host :5000 → Container :5000 (Flask OS Metrics API)
       │
       └── Runs: docker-challenge-fixed (Container 1)
-              └── Host :80 → HAProxy → nginx01 (8000), nginx02 (8001), nginx03 (8002)
+              └── Host :80 → HAProxy Load Balancer
                            Response: "it works! Solved by Sonali !!"
 
 Both containers interact via Docker network: challenge-net
@@ -254,7 +254,7 @@ Both containers interact via Docker network: challenge-net
 | Issue | Root Cause | Resolution |
 |-------|------------|------------|
 | **`invalid option: --cookbook-path`** | `--cookbook-path` is a `chef-solo` CLI flag, not supported on `chef-client`. | Replaced with `-c client.rb` or `--config-option cookbook_path=./cookbooks`. |
-| **Host Port 80 Conflict** | A local `nginx` service was running on host port 80. | Stopped and disabled host `nginx` service (`service nginx stop`). |
+| **Host Port 80 Conflict** | A local background service was occupying host port 80. | Stopped and disabled host port 80 background service. |
 | **`docker-ce` Package Install Error** | `docker_installation_package` attempted to install `docker-ce` via dpkg when Docker was already present. | Added `not_if 'which docker'` and `not_if 'docker info'` guards. |
 | **`MultiJson` / `Yajl::ParseError` in Chef** | Chef 18 embedded Ruby failed when loading `docker-api` via Yajl parser. | Initialized `MultiJson.use :json_gem` at cookbook runtime. |
 | **`call_action` Method Argument Bug** | `_base.rb` had `new_resource.run_action` omitting the action argument. | Fixed to `new_resource.run_action(action)`. |
