@@ -88,6 +88,22 @@ docker run -d --name docker-challenge-fixed --network challenge-net -p 80:80 --r
 
 ---
 
+### Option C — Run via Docker Compose
+
+• **Alternative Option**: If you prefer, you can use Docker Compose to achieve the same functionality as described above.
+
+From the repository root, start both containers:
+```bash
+docker compose up -d --build
+```
+
+To stop the services:
+```bash
+docker compose down
+```
+
+---
+
 ## Verification & Testing
 
 ### 1. Test Challenge Service (Run 3 times — all must succeed)

@@ -1,0 +1,26 @@
+services:
+  challenge:
+    image: sonalijain0605/docker-challenge-solved-sonali:latest
+    container_name: docker-challenge-fixed
+    ports:
+      - "80:80"
+    restart: unless-stopped
+    networks:
+      - challenge-net
+
+  metrics-scraper:
+    build:
+      context: ./metrics-scraper
+      dockerfile: Dockerfile
+    image: metrics-scraper:latest
+    container_name: metrics-scraper
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+    networks:
+      - challenge-net
+
+networks:
+  challenge-net:
+    name: challenge-net
+    driver: bridge

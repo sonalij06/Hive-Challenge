@@ -4,6 +4,8 @@ Automates spinning up **two Docker containers** using Chef:
 - **Container 1** → `docker-challenge-fixed` (HAProxy service returning `"it works! Solved by Sonali !!"`)
 - **Container 2** → `metrics-scraper` (Python Flask REST API serving OS-level CPU, Memory, Disk, and Network metrics)
 
+> • **Alternative Option**: If you prefer, you can use Docker Compose to achieve the same functionality as described above (`docker compose up -d` at project root).
+
 ---
 
 ## 📁 Cookbook Structure
