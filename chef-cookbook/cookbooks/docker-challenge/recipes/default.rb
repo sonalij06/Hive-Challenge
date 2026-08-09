@@ -1,4 +1,3 @@
-# frozen_string_literal: true
 # Cookbook:: docker-challenge
 # Recipe:: default
 
@@ -11,6 +10,8 @@ scraper_img = "#{node['docker_challenge']['scraper_image']}:#{node['docker_chall
 challenge_img = "#{node['docker_challenge']['challenge_image']}:#{node['docker_challenge']['challenge_tag']}"
 scraper_port = node['docker_challenge']['scraper_host_port'] || '5000'
 challenge_port = node['docker_challenge']['challenge_host_port'] || '80'
+
+haproxy_cfg = File.expand_path('../files/default/haproxy.cfg', __dir__)
 
 if platform_family?('windows')
   # ── Windows Native Execution (via Docker CLI) ──────────────────────────────
@@ -31,7 +32,7 @@ if platform_family?('windows')
   end
 
   execute 'run docker-challenge-fixed' do
-    command "docker run -d --name docker-challenge-fixed --network #{net_name} -p #{challenge_port}:80 --restart unless-stopped #{challenge_img}"
+    command "docker run -d --name docker-challenge-fixed --network #{net_name} -p #{challenge_port}:80 -v \"#{haproxy_cfg}:/usr/local/etc/haproxy/haproxy.cfg:ro\" --restart unless-stopped #{challenge_img}"
     not_if "docker container inspect docker-challenge-fixed >NUL 2>&1"
   end
 
@@ -81,6 +82,7 @@ else
     container_name 'docker-challenge-fixed'
     port ["#{challenge_port}:80"]
     network_mode net_name
+    volumes ["#{haproxy_cfg}:/usr/local/etc/haproxy/haproxy.cfg:ro"]
     restart_policy 'unless-stopped'
     action :run
   end

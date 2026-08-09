@@ -1,38 +1,45 @@
 """
-Metrics Scraper Service
-=======================
-Exposes OS-level metrics (CPU, Memory, Disk, Network, Load) via HTTP.
-Accessible from the challenge container via Docker network.
+Metrics Scraper Service (Container 2)
+=====================================
+Scrapes OS-level telemetry (CPU, Memory, Disk, Network) and exposes
+metrics via HTTP. Accessible directly or through Container 1's reverse proxy.
 
 Endpoints:
-  GET /metrics        - JSON with all OS metrics
-  GET /metrics/cpu    - CPU usage only
-  GET /metrics/memory - Memory usage only
-  GET /metrics/disk   - Disk usage only
-  GET /health         - Health check
+  GET /metrics        - All OS metrics JSON payload
+  GET /metrics/cpu    - CPU usage, per-core breakdown & load averages
+  GET /metrics/memory - Virtual memory and swap space utilization
+  GET /metrics/disk   - Disk space capacity and block I/O counters
+  GET /metrics/network- Network byte transfer, packet counts, errors
+  GET /health         - Service health check & uptime
 """
 
-import psutil
 import time
+import psutil
 from flask import Flask, jsonify
 
 app = Flask(__name__)
+app.json.sort_keys = False
 START_TIME = time.time()
 
 
+# ── OS Metrics Collectors ─────────────────────────────────────────────────────
+
 def get_cpu_metrics():
+    """Collects CPU usage percent, core counts, and system load averages."""
+    load_avg = psutil.getloadavg() if hasattr(psutil, "getloadavg") else (None, None, None)
     return {
-        "usage_percent": psutil.cpu_percent(interval=0.5),
+        "usage_percent": psutil.cpu_percent(interval=0.1),
         "count_logical": psutil.cpu_count(logical=True),
         "count_physical": psutil.cpu_count(logical=False),
-        "per_core_percent": psutil.cpu_percent(interval=0.5, percpu=True),
-        "load_avg_1m": psutil.getloadavg()[0] if hasattr(psutil, "getloadavg") else None,
-        "load_avg_5m": psutil.getloadavg()[1] if hasattr(psutil, "getloadavg") else None,
-        "load_avg_15m": psutil.getloadavg()[2] if hasattr(psutil, "getloadavg") else None,
+        "per_core_percent": psutil.cpu_percent(interval=0.1, percpu=True),
+        "load_avg_1m": load_avg[0],
+        "load_avg_5m": load_avg[1],
+        "load_avg_15m": load_avg[2],
     }
 
 
 def get_memory_metrics():
+    """Collects RAM and swap space metrics."""
     vm = psutil.virtual_memory()
     swap = psutil.swap_memory()
     return {
@@ -53,6 +60,7 @@ def get_memory_metrics():
 
 
 def get_disk_metrics():
+    """Collects disk usage and I/O counters."""
     disk = psutil.disk_usage("/")
     io = psutil.disk_io_counters()
     return {
@@ -72,6 +80,7 @@ def get_disk_metrics():
 
 
 def get_network_metrics():
+    """Collects network throughput, packets, and error counters."""
     net = psutil.net_io_counters()
     return {
         "bytes_sent": net.bytes_sent,
@@ -85,8 +94,27 @@ def get_network_metrics():
     }
 
 
+# ── HTTP API Endpoints ────────────────────────────────────────────────────────
+
+@app.after_request
+def add_cors_headers(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET, OPTIONS"
+    return response
+
+
+@app.route("/health", methods=["GET"])
+def health():
+    return jsonify({
+        "status": "ok",
+        "service": "metrics-scraper",
+        "uptime_seconds": round(time.time() - START_TIME, 2),
+    })
+
+
 @app.route("/metrics", methods=["GET"])
 def all_metrics():
+    """Returns complete aggregated OS telemetry."""
     return jsonify({
         "timestamp": time.time(),
         "uptime_seconds": round(time.time() - START_TIME, 2),
@@ -112,9 +140,9 @@ def disk_metrics():
     return jsonify({"timestamp": time.time(), "disk": get_disk_metrics()})
 
 
-@app.route("/health", methods=["GET"])
-def health():
-    return jsonify({"status": "ok", "uptime_seconds": round(time.time() - START_TIME, 2)})
+@app.route("/metrics/network", methods=["GET"])
+def network_metrics():
+    return jsonify({"timestamp": time.time(), "network": get_network_metrics()})
 
 
 if __name__ == "__main__":

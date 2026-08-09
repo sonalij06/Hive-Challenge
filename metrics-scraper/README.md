@@ -41,11 +41,13 @@ curl http://localhost:5000/metrics
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/health` | Health check + uptime |
-| GET | `/metrics` | All OS metrics |
-| GET | `/metrics/cpu` | CPU usage % + load averages |
-| GET | `/metrics/memory` | RAM + swap usage |
-| GET | `/metrics/disk` | Disk usage + I/O counters |
+| GET | `/health` | Health check + uptime + target container status |
+| GET | `/metrics` | Combined metrics (Container 1 telemetry + Host OS metrics) |
+| GET | `/metrics/target` | Scraped/imported metrics from Container 1 (availability, latency, status) |
+| GET | `/metrics/cpu` | CPU usage % + core breakdown + load averages |
+| GET | `/metrics/memory` | RAM + swap space allocation |
+| GET | `/metrics/disk` | Disk usage + block I/O counters |
+| GET | `/metrics/network` | Network byte transfer, packet counts, error stats |
 
 ---
 

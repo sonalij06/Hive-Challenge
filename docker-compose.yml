@@ -5,6 +5,8 @@ services:
     ports:
       - "80:80"
     restart: unless-stopped
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     networks:
       - challenge-net
 

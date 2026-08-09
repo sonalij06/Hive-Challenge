@@ -106,7 +106,7 @@ docker compose down
 
 ## Verification & Testing
 
-### 1. Test Challenge Service (Run 3 times — all must succeed)
+### 1. Test Challenge Service (Port 80)
 ```bash
 curl http://localhost
 curl http://localhost
@@ -117,21 +117,29 @@ Expected output every time:
 it works! Solved by Sonali !!
 ```
 
-### 2. Check Metrics Scraper Endpoints
+### 2. Access Metrics through First Container Endpoint (Port 80)
+The metrics scraped by Container 2 are accessible through the first container's `/metrics` endpoint:
 ```bash
-# All metrics (CPU, Memory, Disk, Network)
+# All OS metrics via Container 1 (Port 80)
+curl http://localhost:80/metrics
+
+# Specific OS metric endpoints via Container 1
+curl http://localhost:80/metrics/cpu
+curl http://localhost:80/metrics/memory
+curl http://localhost:80/metrics/disk
+curl http://localhost:80/metrics/network
+
+# Health check via Container 1
+curl http://localhost:80/health
+```
+
+### 3. Check Metrics Scraper Directly (Port 5000)
+```bash
 curl http://localhost:5000/metrics
-
-# Individual endpoints
-curl http://localhost:5000/metrics/cpu
-curl http://localhost:5000/metrics/memory
-curl http://localhost:5000/metrics/disk
-
-# Health check
 curl http://localhost:5000/health
 ```
 
-### 3. Verify Inter-Container Networking
+### 4. Verify Inter-Container Networking
 ```bash
 docker exec docker-challenge-fixed curl -s http://metrics-scraper:5000/metrics
 ```
